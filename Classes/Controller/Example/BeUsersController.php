@@ -28,4 +28,22 @@ class BeUsersController extends AbstractBackendController
         $this->tableConfiguration['be_users']['columns']['realName']['defaultPosition'] = 2;
         $this->tableConfiguration['be_users']['columns']['email']['defaultPosition'] = 3;
     }
+
+    protected function modifyPaginatedRecords(): void
+    {
+        parent::modifyPaginatedRecords();
+
+        if ($this->getTableName() !== 'be_users') {
+            return;
+        }
+
+        // Editors must not disable or delete their own account from the list
+        $currentUserUid = (int)($this->getBackendAuthentication()->user['uid'] ?? 0);
+        foreach ($this->records as &$record) {
+            if ((int)$record['uid'] === $currentUserUid) {
+                $record['_excludedActions'] = ['HiddenToggle', 'Delete'];
+            }
+        }
+        unset($record);
+    }
 }
