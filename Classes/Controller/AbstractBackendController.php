@@ -1535,7 +1535,7 @@ abstract class AbstractBackendController extends ActionController implements Bac
         $response = $this->responseFactory->createResponse()
             ->withHeader('Content-Type', 'application/octet-stream')
             ->withHeader('Content-Disposition', 'attachment; filename=' . $filename . '.' . $format);
-        $response->getBody()->write(implode(CRLF, $result));
+        $response->getBody()->write(implode("\r\n", $result));
 
         return $response;
     }
