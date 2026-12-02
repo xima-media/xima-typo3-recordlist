@@ -266,7 +266,6 @@ abstract class AbstractBackendController extends ActionController implements Bac
 
         // init pager -> modifies all records!
         $this->initPaginator();
-        $this->addRowActions();
         $this->modifyPaginatedRecords();
         $this->setPaginatorItems();
 
@@ -1975,6 +1974,7 @@ abstract class AbstractBackendController extends ActionController implements Bac
     protected function modifyPaginatedRecords(): void
     {
         $this->addWorkspaceMetadata();
+        $this->addRowActions();
         $this->addTranslationButtons();
         $this->addHiddenToggleButton();
         $this->addSysFileReferences();
