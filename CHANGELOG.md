@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
-- **Excluded Actions per Record**: Controllers can hide single row actions for a record by setting `_excludedActions` (a list of action names such as `HiddenToggle` or `Delete`) in `modifyPaginatedRecords()`. Records without the key keep all actions.
+- **Actions per Record**: Each record carries a copy of the table's actions in `_groupActions` and `_actions`, and its row renders only those. Controllers can remove actions such as `HiddenToggle` or `Delete` for single records in `modifyPaginatedRecords()`.
 
 ## [15.1.0] - 2026-09-24
 

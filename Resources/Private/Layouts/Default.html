@@ -200,10 +200,8 @@
                                                     <div class="recordlist-actions">
                                                         <div class="btn-group{f:if(condition: tableConfiguration.enableActionGroups, else: ' recordlist-actions-ungrouped')}" data-recordlist-actions>
                                                             <f:if condition="{tableConfiguration.groupActions}">
-                                                                <f:for each="{tableConfiguration.groupActions}" as="actionName">
-                                                                    <f:if condition="!{item._excludedActions.{actionName}}">
-                                                                        <f:render partial="Actions/{actionName}" arguments="{_all}" />
-                                                                    </f:if>
+                                                                <f:for each="{item._groupActions}" as="actionName">
+                                                                    <f:render partial="Actions/{actionName}" arguments="{_all}" />
                                                                 </f:for>
                                                             </f:if>
                                                             <f:comment>
@@ -213,19 +211,15 @@
                                                                 stays visually separate from the per-record actions.
                                                             </f:comment>
                                                             <f:if condition="{tableConfiguration.actions} && {tableConfiguration.enableActionGroups}">
-                                                                <f:for each="{tableConfiguration.actions}" as="actionName">
-                                                                    <f:if condition="!{item._excludedActions.{actionName}}">
-                                                                        <f:render partial="Actions/{actionName}" arguments="{_all}" />
-                                                                    </f:if>
+                                                                <f:for each="{item._actions}" as="actionName">
+                                                                    <f:render partial="Actions/{actionName}" arguments="{_all}" />
                                                                 </f:for>
                                                             </f:if>
                                                         </div>
                                                         <f:if condition="{tableConfiguration.actions} && !{tableConfiguration.enableActionGroups}">
                                                             <div class="btn-group recordlist-actions-ungrouped recordlist-actions-workflow">
-                                                                <f:for each="{tableConfiguration.actions}" as="actionName">
-                                                                    <f:if condition="!{item._excludedActions.{actionName}}">
-                                                                        <f:render partial="Actions/{actionName}" arguments="{_all}" />
-                                                                    </f:if>
+                                                                <f:for each="{item._actions}" as="actionName">
+                                                                    <f:render partial="Actions/{actionName}" arguments="{_all}" />
                                                                 </f:for>
                                                             </div>
                                                         </f:if>

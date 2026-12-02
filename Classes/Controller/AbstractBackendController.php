@@ -266,8 +266,8 @@ abstract class AbstractBackendController extends ActionController implements Bac
 
         // init pager -> modifies all records!
         $this->initPaginator();
+        $this->addRowActions();
         $this->modifyPaginatedRecords();
-        $this->indexExcludedActions();
         $this->setPaginatorItems();
 
         $this->configureViewDropdownButtons();
@@ -1985,15 +1985,14 @@ abstract class AbstractBackendController extends ActionController implements Bac
     }
 
     /**
-     * Turns the `_excludedActions` list of action names into a lookup map, so the template
-     * can skip an action per record with `{item._excludedActions.{actionName}}`.
+     * Copies the table's actions into every record, so modifyPaginatedRecords() can adjust them per row.
      */
-    protected function indexExcludedActions(): void
+    protected function addRowActions(): void
     {
+        $tableConfiguration = $this->tableConfiguration[$this->getTableName()];
         foreach ($this->records as &$record) {
-            if (is_array($record['_excludedActions'] ?? null)) {
-                $record['_excludedActions'] = array_fill_keys($record['_excludedActions'], true);
-            }
+            $record['_groupActions'] = $tableConfiguration['groupActions'] ?? [];
+            $record['_actions'] = $tableConfiguration['actions'] ?? [];
         }
         unset($record);
     }

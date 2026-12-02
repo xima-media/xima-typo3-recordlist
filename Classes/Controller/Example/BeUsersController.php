@@ -41,7 +41,7 @@ class BeUsersController extends AbstractBackendController
         $currentUserUid = (int)($this->getBackendAuthentication()->user['uid'] ?? 0);
         foreach ($this->records as &$record) {
             if ((int)$record['uid'] === $currentUserUid) {
-                $record['_excludedActions'] = ['HiddenToggle', 'Delete'];
+                $record['_groupActions'] = array_values(array_diff($record['_groupActions'], ['HiddenToggle', 'Delete']));
             }
         }
         unset($record);

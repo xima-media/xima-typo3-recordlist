@@ -496,12 +496,12 @@ class UserController extends AbstractBackendController
 }
 ```
 
-#### Excluding Actions per Record
+#### Actions per Record
 
-To remove actions from single rows, set `_excludedActions` to a list of action names (the
-partial names from `groupActions` and `actions`) in `modifyPaginatedRecords()`, after the
-parent call. Records without the key keep all actions. This only hides the buttons; enforce
-the permission itself in a DataHandler hook.
+Every record gets a copy of the table's `groupActions` and `actions` as `_groupActions` and
+`_actions`. Each row renders its own list, so you can remove or add action names (partial names
+in `Partials/Actions/`) per record in `modifyPaginatedRecords()`. This only hides the buttons;
+enforce the permission itself in a DataHandler hook.
 
 ```php
 class EventController extends AbstractBackendController
@@ -512,7 +512,7 @@ class EventController extends AbstractBackendController
 
         foreach ($this->records as &$record) {
             if ($record['status'] === 'live') {
-                $record['_excludedActions'] = ['HiddenToggle', 'Delete'];
+                $record['_groupActions'] = array_values(array_diff($record['_groupActions'], ['HiddenToggle', 'Delete']));
             }
         }
         unset($record);

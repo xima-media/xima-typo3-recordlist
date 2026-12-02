@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { loginAsAdmin, openModule } from '../helpers/typo3-backend';
 import { trackConsoleErrors, ConsoleErrorTracker } from '../helpers/console-errors';
 
-// The example controller excludes HiddenToggle and Delete for the logged-in user (admin, uid 1)
-test.describe('BeUsers Excluded Actions', () => {
+// The example controller removes HiddenToggle and Delete for the logged-in user (admin, uid 1)
+test.describe('BeUsers Row Actions', () => {
   let consoleErrors: ConsoleErrorTracker;
   test.beforeEach(async ({ page }) => {
     consoleErrors = trackConsoleErrors(page);
@@ -11,7 +11,7 @@ test.describe('BeUsers Excluded Actions', () => {
   });
   test.afterEach(() => { consoleErrors.assertNoErrors(); });
 
-  test('excluded actions are not rendered for the own account', async ({ page }) => {
+  test('removed actions are not rendered for the own account', async ({ page }) => {
     const contentFrame = await openModule(page, 'example_beusers');
     const ownRow = contentFrame.locator('tr[data-uid="1"]');
 
