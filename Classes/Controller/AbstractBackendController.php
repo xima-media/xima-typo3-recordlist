@@ -1534,7 +1534,7 @@ abstract class AbstractBackendController extends ActionController implements Bac
         $response = $this->responseFactory->createResponse()
             ->withHeader('Content-Type', 'application/octet-stream')
             ->withHeader('Content-Disposition', 'attachment; filename=' . $filename . '.' . $format);
-        $response->getBody()->write(implode(CRLF, $result));
+        $response->getBody()->write(implode("\r\n", $result));
 
         return $response;
     }
@@ -1974,6 +1974,7 @@ abstract class AbstractBackendController extends ActionController implements Bac
     protected function modifyPaginatedRecords(): void
     {
         $this->addWorkspaceMetadata();
+        $this->addRowActions();
         $this->addTranslationButtons();
         $this->addHiddenToggleButton();
         $this->addSysFileReferences();
@@ -1981,6 +1982,19 @@ abstract class AbstractBackendController extends ActionController implements Bac
         $this->addPreviewButton();
         $this->addRelations();
         $this->addRenderableColumns();
+    }
+
+    /**
+     * Copies the table's actions into every record, so modifyPaginatedRecords() can adjust them per row.
+     */
+    protected function addRowActions(): void
+    {
+        $tableConfiguration = $this->tableConfiguration[$this->getTableName()];
+        foreach ($this->records as &$record) {
+            $record['_groupActions'] = $tableConfiguration['groupActions'] ?? [];
+            $record['_actions'] = $tableConfiguration['actions'] ?? [];
+        }
+        unset($record);
     }
 
     protected function addTranslationButtons(): void

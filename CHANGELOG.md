@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Features
+
+- **Actions per Record**: Each record carries a copy of the table's actions in `_groupActions` and `_actions`, and its row renders only those. Controllers can remove actions such as `HiddenToggle` or `Delete` for single records in `modifyPaginatedRecords()`.
+
 ## [15.1.0] - 2026-09-24
 
 ### Features
