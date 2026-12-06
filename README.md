@@ -496,6 +496,31 @@ class UserController extends AbstractBackendController
 }
 ```
 
+#### Actions per Record
+
+Every record gets a copy of the table's `groupActions` and `actions` as `_groupActions` and
+`_actions`. Each row renders its own list, so you can remove or add action names (partial names
+in `Partials/Actions/`) per record in `modifyPaginatedRecords()`, after the parent call. The
+actions column itself only shows when the table has at least one action. This only hides the
+buttons; enforce the permission itself in a DataHandler hook.
+
+```php
+class EventController extends AbstractBackendController
+{
+    protected function modifyPaginatedRecords(): void
+    {
+        parent::modifyPaginatedRecords();
+
+        foreach ($this->records as &$record) {
+            if ($record['status'] === 'live') {
+                $record['_groupActions'] = array_values(array_diff($record['_groupActions'], ['HiddenToggle', 'Delete']));
+            }
+        }
+        unset($record);
+    }
+}
+```
+
 #### Grouping Actions into Dropdowns
 
 Translation and workspace row actions are collapsed into dropdowns to keep the action
