@@ -902,6 +902,9 @@ abstract class AbstractBackendController extends ActionController implements Bac
                 ) {
                     continue;
                 }
+                if ($this->isPasswordField((string)$field)) {
+                    continue;
+                }
                 if (!isset($data['value']) || $data['value'] === '') {
                     continue;
                 }
@@ -1156,12 +1159,17 @@ abstract class AbstractBackendController extends ActionController implements Bac
     {
         $tableName = $this->getTableName();
         if (isset($GLOBALS['TCA'][$tableName]['columns'][$field])) {
-            return true;
+            return !$this->isPasswordField($field);
         }
 
         $ctrl = $GLOBALS['TCA'][$tableName]['ctrl'] ?? [];
         $systemFields = array_filter(['uid', 'pid', $ctrl['crdate'] ?? '', $ctrl['tstamp'] ?? '', $ctrl['sortby'] ?? '']);
         return in_array($field, $systemFields, true);
+    }
+
+    protected function isPasswordField(string $field): bool
+    {
+        return ($GLOBALS['TCA'][$this->getTableName()]['columns'][$field]['config']['type'] ?? '') === 'password';
     }
 
     /**
@@ -1588,6 +1596,9 @@ abstract class AbstractBackendController extends ActionController implements Bac
 
         if (isset($this->tableConfiguration[$tableName]['columns'])) {
             foreach ($this->tableConfiguration[$tableName]['columns'] as $columnName => $columnConfig) {
+                if (($columnConfig['partial'] ?? '') === 'Password' || $this->isPasswordField((string)($columnConfig['columnName'] ?? ''))) {
+                    continue;
+                }
                 if ($allColumns || ($columnConfig['active'] ?? false)) {
                     $activeColumns[$columnConfig['columnName']] = $columnConfig['label'] ?? $columnConfig['columnName'];
                 }
