@@ -52,11 +52,11 @@ export default class RecordlistActionChangelog {
       const modalButtons = [];
 
       $content.append(
-        $("<p />").html(TYPO3.lang.path.replace("{0}", item.path_Live)),
+        $("<p />").html(TYPO3.lang.path.replace("{0}", this.escapeServerValue(item.path_Live))),
         $("<p />").html(
-          TYPO3.lang.current_step.replace("{0}", item.label_Stage)
-            .replace("{1}", item.stage_position)
-            .replace("{2}", item.stage_count)
+          TYPO3.lang.current_step.replace("{0}", this.escapeServerValue(item.label_Stage))
+            .replace("{1}", this.escapeServerValue(item.stage_position))
+            .replace("{2}", this.escapeServerValue(item.stage_count))
         )
       );
 
@@ -157,6 +157,19 @@ export default class RecordlistActionChangelog {
     });
   };
 
+  // TYPO3 13 sends path and stage title HTML-escaped, TYPO3 14 sends them raw.
+  escapeServerValue(value) {
+    let text = String(value ?? "");
+    if (!text.includes("<")) {
+      const textarea = document.createElement("textarea");
+      textarea.innerHTML = text;
+      text = textarea.value;
+    }
+    const element = document.createElement("span");
+    element.textContent = text;
+    return element.innerHTML;
+  }
+
   generateDiffView(diff) {
     const $diff = $("<div />", { class: "diff" });
 
@@ -179,7 +192,7 @@ export default class RecordlistActionChangelog {
 
       if (comment.user_comment.length > 0) {
         $panel.append(
-          $("<div />", { class: "panel-body" }).html(comment.user_comment)
+          $("<div />", { class: "panel-body" }).css("white-space", "pre-line").text(comment.user_comment)
         );
       }
 
