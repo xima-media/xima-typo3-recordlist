@@ -4,6 +4,7 @@ namespace Xima\XimaTypo3Recordlist\Controller;
 
 use Doctrine\DBAL\Driver\Exception;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Psr\Http\Message\ResponseInterface;
@@ -1529,7 +1530,12 @@ abstract class AbstractBackendController extends ActionController implements Bac
                 $columnIndex = 1;
                 foreach ($columnsToInclude as $columnName => $columnLabel) {
                     $cellCoordinate = Coordinate::stringFromColumnIndex($columnIndex) . $rowIndex;
-                    $sheet->setCellValue($cellCoordinate, $record[$columnName] ?? '');
+                    $cellValue = $record[$columnName] ?? '';
+                    if (is_string($cellValue) && str_starts_with($cellValue, '=')) {
+                        $sheet->setCellValueExplicit($cellCoordinate, $cellValue, DataType::TYPE_STRING);
+                    } else {
+                        $sheet->setCellValue($cellCoordinate, $cellValue);
+                    }
                     $columnIndex++;
                 }
                 $rowIndex++;
