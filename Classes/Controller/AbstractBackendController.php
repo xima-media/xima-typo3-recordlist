@@ -1087,20 +1087,30 @@ abstract class AbstractBackendController extends ActionController implements Bac
 
         // override tca ordering from module settings (or body request)
         $body = $this->request->getParsedBody();
-        if (!empty($body['order_field']) && !empty($body['order_direction'])) {
+        $body = is_array($body) ? $body : [];
+        $requestedOrderField = $body['order_field'] ?? null;
+        if (is_string($requestedOrderField)
+            && !empty($body['order_direction'])
+            && $this->isFieldSortable($requestedOrderField)
+        ) {
             // custom user ordering = not from tca
-            if (!in_array($body['order_field'], array_column($orderInstructions, 'field'), true)) {
+            if (!in_array($requestedOrderField, array_column($orderInstructions, 'field'), true)) {
                 $orderIsCustom = true;
             }
 
             // override with user ordering
             $orderInstructions = [
                 0 => [
-                    'field' => $body['order_field'],
+                    'field' => $requestedOrderField,
                     'direction' => $body['order_direction'],
                 ],
             ];
         }
+
+        foreach ($orderInstructions as &$instruction) {
+            $instruction['direction'] = $this->normalizeOrderDirection($instruction['direction']);
+        }
+        unset($instruction);
 
         // apply ordering to query builder
         foreach ($orderInstructions as $key => $instruction) {
@@ -1125,6 +1135,23 @@ abstract class AbstractBackendController extends ActionController implements Bac
     protected function getSortByField(): string
     {
         return (string)($GLOBALS['TCA'][$this->getTableName()]['ctrl']['sortby'] ?? '');
+    }
+
+    protected function normalizeOrderDirection(mixed $direction): string
+    {
+        return is_string($direction) && strtoupper(trim($direction)) === 'DESC' ? 'DESC' : 'ASC';
+    }
+
+    protected function isFieldSortable(string $field): bool
+    {
+        $tableName = $this->getTableName();
+        if (isset($GLOBALS['TCA'][$tableName]['columns'][$field])) {
+            return true;
+        }
+
+        $ctrl = $GLOBALS['TCA'][$tableName]['ctrl'] ?? [];
+        $systemFields = array_filter(['uid', 'pid', $ctrl['crdate'] ?? '', $ctrl['tstamp'] ?? '', $ctrl['sortby'] ?? '']);
+        return in_array($field, $systemFields, true);
     }
 
     /**
