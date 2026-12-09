@@ -991,11 +991,11 @@ abstract class AbstractBackendController extends ActionController implements Bac
                     ),
                     'in' => $this->additionalConstraints[] = $this->queryBuilder->expr()->in(
                         't1.' . $field,
-                        $data['value']
+                        $this->queryBuilder->createNamedParameter($this->getFilterValueList($data['value']), Connection::PARAM_STR_ARRAY)
                     ),
                     'notIn' => $this->additionalConstraints[] = $this->queryBuilder->expr()->notIn(
                         't1.' . $field,
-                        $data['value']
+                        $this->queryBuilder->createNamedParameter($this->getFilterValueList($data['value']), Connection::PARAM_STR_ARRAY)
                     ),
                     default => $this->additionalConstraints[] = $this->queryBuilder->expr()->eq(
                         't1.' . $field,
@@ -1004,6 +1004,16 @@ abstract class AbstractBackendController extends ActionController implements Bac
                 };
             }
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function getFilterValueList(mixed $value): array
+    {
+        $values = GeneralUtility::trimExplode(',', is_scalar($value) ? (string)$value : '', true);
+        // IN () is invalid SQL
+        return $values !== [] ? $values : [''];
     }
 
     private function applyRelationFilterResult(RelationFilterResult $result, string $expr, string $field): void
