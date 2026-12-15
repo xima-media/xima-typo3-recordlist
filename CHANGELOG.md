@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [15.1.1] - 2026-12-15
+
+### Security
+
+- **Ordering**: The ordering field must be a TCA column or a system field of the listed table; the direction is normalized to `ASC` or `DESC`.
+- **In/Not In Filters**: Values of the `in` and `notIn` filters are passed as query parameters.
+- **Password Columns**: Columns of TCA type `password` are excluded from downloads and can no longer be used for filtering or ordering.
+- **Changelog Modal**: Values in the workspace changelog modal are rendered as text.
+- **XLSX Download**: Values starting with `=` are written as text instead of formulas.
+- **Group Field Filter**: The options of group field filters only contain records the user may read.
+
+Updating is recommended for all users.
+
 ## [15.1.0] - 2026-09-24
 
 ### Features
