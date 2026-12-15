@@ -35,9 +35,6 @@ test.describe('Multi-Site News (record sources across sites)', () => {
 
     await searchFor(contentFrame, 'Second Site');
     await expect(contentFrame.locator('tr[data-uid]')).toHaveCount(0);
-
-    // the search is persisted per module and would leak into the news specs
-    await searchFor(contentFrame, '');
   });
 
   test('directory dropdown offers an "all" entry plus each site-prefixed folder', async ({ page }) => {
