@@ -15,6 +15,7 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\Struct\SelectItem;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -195,20 +196,35 @@ class RelationResolver
         // For GROUP_CSV (no MM) the first table is the default — its records are stored as bare UIDs
         $defaultTable = !$mmTable ? ($allowedTables[0] ?? '') : '';
 
+        $backendUser = $GLOBALS['BE_USER'];
+        $readablePages = [];
+        $isPageReadable = static function (int $pageId) use ($backendUser, &$readablePages): bool {
+            if ($backendUser->isAdmin() || $pageId === 0) {
+                return true;
+            }
+            return $readablePages[$pageId] ??= (bool)BackendUtility::readPageAccess(
+                $pageId,
+                $backendUser->getPagePermsClause(Permission::PAGE_SHOW)
+            );
+        };
+
         $result = [];
         foreach ($allowedTables as $table) {
-            if (!isset($GLOBALS['TCA'][$table])) {
+            if (!isset($GLOBALS['TCA'][$table]) || !$backendUser->check('tables_select', $table)) {
                 continue;
             }
             $labelField = $GLOBALS['TCA'][$table]['ctrl']['label'] ?? 'uid';
             $qb = $this->getQueryBuilder($table);
-            $rows = $qb->select('uid', $labelField)
+            $rows = $qb->select('uid', 'pid', $labelField)
                 ->from($table)
                 ->executeQuery()
                 ->fetchAllAssociative();
 
             foreach ($rows as $row) {
                 $uid = (int)$row['uid'];
+                if (!$isPageReadable($table === 'pages' ? $uid : (int)$row['pid'])) {
+                    continue;
+                }
                 // Bare UID for default table in CSV storage; prefixed for all others
                 $value = ($table === $defaultTable) ? (string)$uid : $table . '_' . $uid;
                 $result[$table][] = [

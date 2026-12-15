@@ -4,6 +4,7 @@ namespace Xima\XimaTypo3Recordlist\Controller;
 
 use Doctrine\DBAL\Driver\Exception;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Psr\Http\Message\ResponseInterface;
@@ -902,6 +903,9 @@ abstract class AbstractBackendController extends ActionController implements Bac
                 ) {
                     continue;
                 }
+                if ($this->isPasswordField((string)$field)) {
+                    continue;
+                }
                 if (!isset($data['value']) || $data['value'] === '') {
                     continue;
                 }
@@ -991,11 +995,11 @@ abstract class AbstractBackendController extends ActionController implements Bac
                     ),
                     'in' => $this->additionalConstraints[] = $this->queryBuilder->expr()->in(
                         't1.' . $field,
-                        $data['value']
+                        $this->queryBuilder->createNamedParameter($this->getFilterValueList($data['value']), Connection::PARAM_STR_ARRAY)
                     ),
                     'notIn' => $this->additionalConstraints[] = $this->queryBuilder->expr()->notIn(
                         't1.' . $field,
-                        $data['value']
+                        $this->queryBuilder->createNamedParameter($this->getFilterValueList($data['value']), Connection::PARAM_STR_ARRAY)
                     ),
                     default => $this->additionalConstraints[] = $this->queryBuilder->expr()->eq(
                         't1.' . $field,
@@ -1004,6 +1008,16 @@ abstract class AbstractBackendController extends ActionController implements Bac
                 };
             }
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function getFilterValueList(mixed $value): array
+    {
+        $values = GeneralUtility::trimExplode(',', is_scalar($value) ? (string)$value : '', true);
+        // IN () is invalid SQL
+        return $values !== [] ? $values : [''];
     }
 
     private function applyRelationFilterResult(RelationFilterResult $result, string $expr, string $field): void
@@ -1087,20 +1101,30 @@ abstract class AbstractBackendController extends ActionController implements Bac
 
         // override tca ordering from module settings (or body request)
         $body = $this->request->getParsedBody();
-        if (!empty($body['order_field']) && !empty($body['order_direction'])) {
+        $body = is_array($body) ? $body : [];
+        $requestedOrderField = $body['order_field'] ?? null;
+        if (is_string($requestedOrderField)
+            && !empty($body['order_direction'])
+            && $this->isFieldSortable($requestedOrderField)
+        ) {
             // custom user ordering = not from tca
-            if (!in_array($body['order_field'], array_column($orderInstructions, 'field'), true)) {
+            if (!in_array($requestedOrderField, array_column($orderInstructions, 'field'), true)) {
                 $orderIsCustom = true;
             }
 
             // override with user ordering
             $orderInstructions = [
                 0 => [
-                    'field' => $body['order_field'],
+                    'field' => $requestedOrderField,
                     'direction' => $body['order_direction'],
                 ],
             ];
         }
+
+        foreach ($orderInstructions as &$instruction) {
+            $instruction['direction'] = $this->normalizeOrderDirection($instruction['direction']);
+        }
+        unset($instruction);
 
         // apply ordering to query builder
         foreach ($orderInstructions as $key => $instruction) {
@@ -1125,6 +1149,28 @@ abstract class AbstractBackendController extends ActionController implements Bac
     protected function getSortByField(): string
     {
         return (string)($GLOBALS['TCA'][$this->getTableName()]['ctrl']['sortby'] ?? '');
+    }
+
+    protected function normalizeOrderDirection(mixed $direction): string
+    {
+        return is_string($direction) && strtoupper(trim($direction)) === 'DESC' ? 'DESC' : 'ASC';
+    }
+
+    protected function isFieldSortable(string $field): bool
+    {
+        $tableName = $this->getTableName();
+        if (isset($GLOBALS['TCA'][$tableName]['columns'][$field])) {
+            return !$this->isPasswordField($field);
+        }
+
+        $ctrl = $GLOBALS['TCA'][$tableName]['ctrl'] ?? [];
+        $systemFields = array_filter(['uid', 'pid', $ctrl['crdate'] ?? '', $ctrl['tstamp'] ?? '', $ctrl['sortby'] ?? '']);
+        return in_array($field, $systemFields, true);
+    }
+
+    protected function isPasswordField(string $field): bool
+    {
+        return ($GLOBALS['TCA'][$this->getTableName()]['columns'][$field]['config']['type'] ?? '') === 'password';
     }
 
     /**
@@ -1484,7 +1530,12 @@ abstract class AbstractBackendController extends ActionController implements Bac
                 $columnIndex = 1;
                 foreach ($columnsToInclude as $columnName => $columnLabel) {
                     $cellCoordinate = Coordinate::stringFromColumnIndex($columnIndex) . $rowIndex;
-                    $sheet->setCellValue($cellCoordinate, $record[$columnName] ?? '');
+                    $cellValue = $record[$columnName] ?? '';
+                    if (is_string($cellValue) && str_starts_with($cellValue, '=')) {
+                        $sheet->setCellValueExplicit($cellCoordinate, $cellValue, DataType::TYPE_STRING);
+                    } else {
+                        $sheet->setCellValue($cellCoordinate, $cellValue);
+                    }
                     $columnIndex++;
                 }
                 $rowIndex++;
@@ -1534,7 +1585,7 @@ abstract class AbstractBackendController extends ActionController implements Bac
         $response = $this->responseFactory->createResponse()
             ->withHeader('Content-Type', 'application/octet-stream')
             ->withHeader('Content-Disposition', 'attachment; filename=' . $filename . '.' . $format);
-        $response->getBody()->write(implode(CRLF, $result));
+        $response->getBody()->write(implode("\r\n", $result));
 
         return $response;
     }
@@ -1551,6 +1602,9 @@ abstract class AbstractBackendController extends ActionController implements Bac
 
         if (isset($this->tableConfiguration[$tableName]['columns'])) {
             foreach ($this->tableConfiguration[$tableName]['columns'] as $columnName => $columnConfig) {
+                if (($columnConfig['partial'] ?? '') === 'Password' || $this->isPasswordField((string)($columnConfig['columnName'] ?? ''))) {
+                    continue;
+                }
                 if ($allColumns || ($columnConfig['active'] ?? false)) {
                     $activeColumns[$columnConfig['columnName']] = $columnConfig['label'] ?? $columnConfig['columnName'];
                 }
